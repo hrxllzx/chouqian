@@ -93,12 +93,6 @@
   .badge.b { background: var(--green); }
   .badge.c { background: var(--gold); }
   .badge.d { background: var(--purple); }
-  .count-pill {
-    font-size: 1.1rem; color: var(--gray);
-    background: var(--bg); border: 1px solid var(--line);
-    padding: 7px 15px; border-radius: 999px; font-weight: 600;
-  }
-  .count-pill strong { color: var(--navy); font-size: 1.3rem; margin: 0 2px; }
 
   /* 抽签结果区 */
   .slots {
@@ -266,7 +260,6 @@
   <section class="group">
     <div class="group-head">
       <div class="group-title"><span class="badge a">A</span> A 组</div>
-      <div class="count-pill">剩余 <strong id="countA">0</strong> 人</div>
     </div>
     <div class="slots" id="slotsA"></div>
     <div class="drawn-title">本轮已抽</div>
@@ -276,7 +269,6 @@
   <section class="group">
     <div class="group-head">
       <div class="group-title"><span class="badge b">B</span> B 组</div>
-      <div class="count-pill">剩余 <strong id="countB">0</strong> 人</div>
     </div>
     <div class="slots" id="slotsB"></div>
     <div class="drawn-title">本轮已抽</div>
@@ -286,7 +278,6 @@
   <section class="group">
     <div class="group-head">
       <div class="group-title"><span class="badge c">C</span> C 组</div>
-      <div class="count-pill">剩余 <strong id="countC">0</strong> 人</div>
     </div>
     <div class="slots" id="slotsC"></div>
     <div class="drawn-title">本轮已抽</div>
@@ -296,7 +287,6 @@
   <section class="group">
     <div class="group-head">
       <div class="group-title"><span class="badge d">D</span> D 组</div>
-      <div class="count-pill">剩余 <strong id="countD">0</strong> 人</div>
     </div>
     <div class="slots" id="slotsD"></div>
     <div class="drawn-title">本轮已抽</div>
@@ -429,13 +419,12 @@
   var soundOn = true;
 
   var $ = function (id) { return document.getElementById(id); };
-  var SLOT_ELS = {}, DRAWN_ELS = {}, COUNT_ELS = {}, TA = {}, FILE = {}, HINT = {};
+  var SLOT_ELS = {}, DRAWN_ELS = {}, TA = {}, FILE = {}, HINT = {};
 
   GROUPS.forEach(function (k) {
     var K = KEY[k];
     SLOT_ELS[k] = $("slots" + K);
     DRAWN_ELS[k] = $("drawn" + K);
-    COUNT_ELS[k] = $("count" + K);
     TA[k] = $("ta" + K);
     FILE[k] = $("file" + K);
     HINT[k] = $("hint" + K);
@@ -507,9 +496,6 @@
   function applyLists() {
     GROUPS.forEach(function (k) { master[k] = parseNames(TA[k].value); });
   }
-  function renderCounts() {
-    GROUPS.forEach(function (k) { COUNT_ELS[k].textContent = remaining[k].length; });
-  }
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -538,7 +524,7 @@
   function clearSlots() {
     GROUPS.forEach(function (k) { renderSlots(k, ["待抽签"], "placeholder"); });
   }
-  function renderAll() { renderCounts(); renderDrawn(); }
+  function renderAll() { renderDrawn(); }
 
   // ---------- 抽签 ----------
   function emptyGroups() {
@@ -556,11 +542,8 @@
       showStatus("有小组已经抽完，点「重置」开始新一轮");
       return;
     }
-    if (n < drawCount) {
-      showStatus("剩余人数不够每组 " + drawCount + " 人，本次每组只抽 " + n + " 人");
-    } else {
-      clearStatus();
-    }
+    var msgs = [];
+    if (n < drawCount) msgs.push("人数不够每组 " + drawCount + " 人，本次每组只抽 " + n + " 人");
 
     ensureAudio();
 
@@ -577,9 +560,9 @@
     playDing();
 
     var done = GROUPS.filter(function (k) { return remaining[k].length === 0; });
-    if (done.length) {
-      showStatus(done.map(function (k) { return KEY[k]; }).join("、") + " 组已抽完，点「重置」可开始新一轮");
-    }
+    if (done.length) msgs.push(done.map(function (k) { return KEY[k]; }).join("、") + " 组已抽完，点「重置」可开始新一轮");
+
+    if (msgs.length) showStatus(msgs.join("；")); else clearStatus();
   }
 
   function resetRound() {
